@@ -42,6 +42,11 @@ public:
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnSteamServerConnectFailure, SteamServerConnectFailure_t, m_CallbackSteamServerConnectFailure);
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnSteamServersConnected, SteamServersConnected_t, m_CallbackSteamServersConnected);
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnGameOverlayActivated, GameOverlayActivated_t, m_CallbackGameOverlayActivated);
+#else
+	void *SteamFriends() const { return nullptr; }
+	void *SteamUtils() const { return nullptr; }
+	void *SteamUser() const { return nullptr; }
+	void *SteamMatchmaking() const { return nullptr; }
 #endif
 
 	bool BLoggedOn()
