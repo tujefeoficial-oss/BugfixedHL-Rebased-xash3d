@@ -57,11 +57,16 @@ CGeneralSubOptions::CGeneralSubOptions(vgui2::Panel *parent)
 	m_pInputMethodBox->SetItemEnabled(m_InputMethodItems[2], GetSDL()->IsGood()); // RawInput
 
 	// Disable HTML MOTD if SteamAPI not available
+#if defined(NO_STEAM)
+	m_pMOTD->SetEnabled(false);
+	m_pMOTD->SetSelected(false);
+#else
 	if (!SteamAPI_IsAvailable())
 	{
 		m_pMOTD->SetEnabled(false);
 		m_pMOTD->SetSelected(false);
 	}
+#endif
 }
 
 void CGeneralSubOptions::PerformLayout()
