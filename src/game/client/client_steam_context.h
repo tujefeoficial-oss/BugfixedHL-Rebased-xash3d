@@ -10,13 +10,10 @@
 #include <steam/steam_api.h>
 #include <steam/steamclientpublic.h>
 #else
-typedef unsigned int uint32;
-typedef int EUniverse;
-class CSteamID
-{
-public:
-	CSteamID() {}
-};
+#include <steam/steamtypes.h>
+#include <steam/steamuniverse.h>
+#include <steam/steamclientpublic.h>
+
 class CSteamAPIContext
 {
 };
@@ -67,7 +64,7 @@ private:
 	bool m_bLoggedOn;
 	bool m_bCallbacksRegistered = false;
 	CSteamID m_SteamIDLocalPlayer;
-	EUniverse m_nUniverse = 0;
+	EUniverse m_nUniverse = k_EUniverseInvalid;
 	uint32 m_nAppID;
 
 	CUtlVector<CUtlDelegate<void(const SteamLoggedOnChange_t &)>> m_LoggedOnCallbacks;
