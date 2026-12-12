@@ -725,7 +725,12 @@ EBHopCap CHud::GetBHopCapState()
 
 bool CHud::IsHTMLEnabled()
 {
+#if defined(NO_STEAM)
+	// No HTML renderer without Steam: use the text MOTD and don't advertise HtmlMotd to the server
+	return false;
+#else
 	return m_bIsHTMLEnabled;
+#endif
 }
 
 void CHud::CallOnNextFrame(std::function<void()> f)
