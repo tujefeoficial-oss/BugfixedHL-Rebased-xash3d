@@ -71,14 +71,6 @@ jobs:
           $deps
           if ($deps -match "(tier0|vstdlib|steam_api)\.dll") { throw "client.dll still depends on Steam DLLs" }
 
-      # Temporary: find the source line of a crash address
-      - name: Symbolize crash
-        shell: powershell
-        run: |
-          $dll = (Get-ChildItem _build -Recurse -Filter client.dll | Where-Object { $_.FullName -like "*game\client*" } | Select-Object -First 1).FullName
-          $dll
-          & "C:\Program Files\LLVM\bin\llvm-symbolizer.exe" --obj="$dll" --relative-address --inlines 0xBCB38 0xBCB30 0xBCB00
-
       # Prepare artifact
       - name: Prepare artifact
         id: prepare_artifact
