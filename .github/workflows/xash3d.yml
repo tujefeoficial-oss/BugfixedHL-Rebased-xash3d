@@ -33,14 +33,13 @@ jobs:
           fetch-depth: 0
 
       - name: Install dependencies
-        shell: bash
+        # Same default shell as the official workflow: Git's "bash" shell has no unzip
         run: bash scripts/gha/deps_win32.sh
 
       - name: Build engine
-        shell: bash
         run: |
           # The official script signs the binaries with FWGS's private certificate
-          sed -i '/signtool\.exe/,+1d' scripts/gha/build_win32.sh
+          bash -c "sed -i '/signtool\.exe/,+1d' scripts/gha/build_win32.sh"
           bash scripts/gha/build_win32.sh
 
       - name: Upload engine
