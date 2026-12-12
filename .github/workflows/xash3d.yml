@@ -1,0 +1,51 @@
+# Builds the official Xash3D FWGS engine for Windows x86.
+# The source is downloaded from FWGS/xash3d-fwgs, so no fork is needed.
+name: Xash3D engine
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/xash3d.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x86
+    runs-on: windows-2022
+
+    env:
+      SDL_VERSION: 2.32.10
+      FFMPEG_VERSION: '9.0'
+      YY_THUNKS_VERSION: v1.2.1
+      GH_CPU_ARCH: i386
+      GH_CPU_OS: win32
+
+    steps:
+      - name: Checkout Xash3D
+        uses: actions/checkout@v4
+        with:
+          repository: FWGS/xash3d-fwgs
+          ref: 12203a90b8e913bc354cb4785c4c87af8f4b5f8f
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install dependencies
+        shell: bash
+        run: bash scripts/gha/deps_win32.sh
+
+      - name: Build engine
+        shell: bash
+        run: |
+          # The official script signs the binaries with FWGS's private certificate
+          sed -i '/signtool\.exe/,+1d' scripts/gha/build_win32.sh
+          bash scripts/gha/build_win32.sh
+
+      - name: Upload engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: xash3d-fwgs-win32-i386
+          path: artifacts/*
+          if-no-files-found: error
