@@ -29,7 +29,8 @@
       "cacheVariables": {
         "BUILD_TESTING": true,
         "GNU_FORCE_COLORED_OUTPUT": false,
-        "USE_UPDATER": true,
+        "USE_UPDATER": false,
+        "NO_STEAM_API": true,
         "GENERATE_AMXX_OFFSETS": true,
         "WARNINGS_ARE_ERRORS": true
       }
