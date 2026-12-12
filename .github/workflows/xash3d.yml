@@ -32,15 +32,24 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Adapt official scripts
+        shell: bash
+        run: |
+          # The runner has no unzip, use 7z instead
+          sed -i \
+            -e 's/unzip -q SDL2.zip/7z x -y SDL2.zip/' \
+            -e "s#unzip -q -j -o yy-thunks.zip \('[^']*'\) -d 3rdparty/yy-thunks#7z e -y yy-thunks.zip \1 -o3rdparty/yy-thunks#" \
+            -e 's/unzip -x ffmpeg.zip/7z x -y ffmpeg.zip/' \
+            scripts/gha/deps_win32.sh
+          # The official script signs the binaries with FWGS's private certificate
+          sed -i '/signtool\.exe/,+1d' scripts/gha/build_win32.sh
+
       - name: Install dependencies
         # Same default shell as the official workflow: Git's "bash" shell has no unzip
         run: bash scripts/gha/deps_win32.sh
 
       - name: Build engine
-        run: |
-          # The official script signs the binaries with FWGS's private certificate
-          bash -c "sed -i '/signtool\.exe/,+1d' scripts/gha/build_win32.sh"
-          bash scripts/gha/build_win32.sh
+        run: bash scripts/gha/build_win32.sh
 
       - name: Upload engine
         uses: actions/upload-artifact@v4
