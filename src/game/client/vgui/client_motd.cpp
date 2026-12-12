@@ -36,8 +36,11 @@ CClientMOTD::CClientMOTD()
 
 	m_pMessage = new vgui2::RichText(this, "TextMessage");
 
+#if !defined(NO_STEAM)
+	// vgui2::HTML renders through ISteamHTMLSurface
 	if (SteamAPI_IsAvailable())
 		m_pMessageHtml = new CClientMOTDHTML(this, "Message");
+#endif
 
 	LoadControlSettings(VGUI2_ROOT_DIR "resource/MOTD.res");
 	InvalidateLayout();
