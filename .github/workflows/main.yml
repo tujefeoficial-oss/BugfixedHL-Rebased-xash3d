@@ -61,6 +61,16 @@ jobs:
         run: |
           cmake --install ${{github.workspace}}/_build/github-actions --config RelWithDebInfo --prefix ${{github.workspace}}/_build/ci-install --component client
 
+      # Fail if client.dll needs DLLs that Xash3D doesn't have
+      - name: Check DLL dependencies
+        shell: powershell
+        run: |
+          $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find "VC\Tools\MSVC\**\bin\Hostx64\x86\dumpbin.exe" | Select-Object -First 1
+          $dll = (Get-ChildItem _build/ci-install -Recurse -Filter client.dll).FullName
+          $deps = & $dumpbin /nologo /dependents $dll
+          $deps
+          if ($deps -match "(tier0|vstdlib|steam_api)\.dll") { throw "client.dll still depends on Steam DLLs" }
+
       # Prepare artifact
       - name: Prepare artifact
         id: prepare_artifact

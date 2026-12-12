@@ -303,6 +303,15 @@ if( USE_UPDATER )
 	endif()
 endif()
 
+if( NO_STEAM_API AND WIN32 )
+	list( REMOVE_ITEM SOURCE_SDK_LIBS tier0 vstdlib )
+	set( SOURCE_FILES
+		${SOURCE_FILES}
+		tier0_static.cpp
+	)
+	set_source_files_properties( tier0_static.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON )
+endif()
+
 source_group( TREE ${PROJECT_SOURCE_DIR} FILES ${SOURCE_FILES} )
 
 add_library( client SHARED ${SOURCE_FILES} )

@@ -402,6 +402,11 @@ if (NO_STEAM_API)
 	set( SOURCE_SDK_NO_STEAM TRUE )
 endif()
 
+# Without Steam there is no tier0.dll/vstdlib.dll either, see client/tier0_static.cpp
+if (NO_STEAM_API AND WIN32)
+	add_compile_definitions( STATIC_TIER0 VSTDLIB_DLL_EXPORT )
+endif()
+
 add_subdirectory( source_sdk )
 
 #-----------------------------------------------------------------
