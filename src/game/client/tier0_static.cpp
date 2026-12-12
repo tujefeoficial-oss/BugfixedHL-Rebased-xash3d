@@ -3,6 +3,7 @@
 // Those DLLs ship with Steam Half-Life and are not present in Xash3D FWGS.
 //
 #include <chrono>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -17,6 +18,7 @@
 #include <tier0/dbg.h>
 #include <tier0/fasttimer.h>
 #include <tier0/threadtools.h>
+#include <tier0/vcrmode.h>
 #include <tier0/icommandline.h>
 #include <vstdlib/random.h>
 
@@ -140,6 +142,92 @@ static const std::thread::id s_MainThread = std::this_thread::get_id();
 bool ThreadInMainThread()
 {
 	return std::this_thread::get_id() == s_MainThread;
+}
+
+// Not defined as a function when platform.h turns it into a macro
+#ifndef Plat_IsInDebugSession
+bool Plat_IsInDebugSession()
+{
+	return IsDebuggerPresent() != 0;
+}
+#endif
+
+// tier1 critical sections are entered through the VCR hooks. Nothing else is used.
+namespace
+{
+
+void VCREnterCriticalSection(void *pCS)
+{
+	EnterCriticalSection(static_cast<CRITICAL_SECTION *>(pCS));
+}
+
+VCR_t MakeVCR()
+{
+	VCR_t vcr = {};
+	vcr.Hook_EnterCriticalSection = VCREnterCriticalSection;
+	return vcr;
+}
+
+VCR_t s_VCR = MakeVCR();
+
+}
+
+VCR_t *g_pVCR = &s_VCR;
+
+//-----------------------------------------------------------------------------
+// Random numbers
+//-----------------------------------------------------------------------------
+CUniformRandomStream::CUniformRandomStream()
+    : m_idum(0)
+    , m_iy(0)
+    , m_iv()
+{
+}
+
+void CUniformRandomStream::SetSeed(int iSeed)
+{
+	m_idum = iSeed;
+}
+
+float CUniformRandomStream::RandomFloat(float flMinVal, float flMaxVal)
+{
+	m_idum = static_cast<int>(static_cast<unsigned>(m_idum) * 214013u + 2531011u);
+	float frac = static_cast<float>((static_cast<unsigned>(m_idum) >> 16) & 0x7FFF) / 32767.0f;
+	return flMinVal + (flMaxVal - flMinVal) * frac;
+}
+
+int CUniformRandomStream::RandomInt(int iMinVal, int iMaxVal)
+{
+	if (iMaxVal <= iMinVal)
+		return iMinVal;
+
+	m_idum = static_cast<int>(static_cast<unsigned>(m_idum) * 214013u + 2531011u);
+	unsigned range = static_cast<unsigned>(iMaxVal - iMinVal) + 1u;
+	unsigned value = (static_cast<unsigned>(m_idum) >> 16) & 0x7FFF;
+	return iMinVal + static_cast<int>(value % range);
+}
+
+CGaussianRandomStream::CGaussianRandomStream(IUniformRandomStream *pUniformStream)
+{
+	AttachToStream(pUniformStream);
+}
+
+void CGaussianRandomStream::AttachToStream(IUniformRandomStream *pUniformStream)
+{
+	m_pUniformStream = pUniformStream;
+	m_bHaveValue = false;
+	m_flRandomValue = 0.0f;
+}
+
+float CGaussianRandomStream::RandomFloat(float flMean, float flStdDev)
+{
+	float u1 = m_pUniformStream ? m_pUniformStream->RandomFloat(0.0f, 1.0f) : ::RandomFloat(0.0f, 1.0f);
+	float u2 = m_pUniformStream ? m_pUniformStream->RandomFloat(0.0f, 1.0f) : ::RandomFloat(0.0f, 1.0f);
+
+	if (u1 < 1e-6f)
+		u1 = 1e-6f;
+
+	return flMean + flStdDev * sqrtf(-2.0f * logf(u1)) * cosf(6.2831853f * u2);
 }
 
 float RandomFloat(float flMinVal, float flMaxVal)
