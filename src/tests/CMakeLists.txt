@@ -56,6 +56,14 @@ if( BUILD_TESTING )
 		semver
 	)
 	
+	# Same tier0/vstdlib replacement as the client
+	if( NO_STEAM_API AND WIN32 )
+		target_sources( test_client PRIVATE ../game/client/tier0_static.cpp )
+		get_target_property( TEST_CLIENT_LIBS test_client LINK_LIBRARIES )
+		list( REMOVE_ITEM TEST_CLIENT_LIBS tier0 vstdlib )
+		set_target_properties( test_client PROPERTIES LINK_LIBRARIES "${TEST_CLIENT_LIBS}" )
+	endif()
+
 	if( PLATFORM_LINUX )
 		target_link_libraries( test_client PRIVATE dl )
 	endif()
