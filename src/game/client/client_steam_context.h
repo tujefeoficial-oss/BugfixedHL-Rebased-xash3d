@@ -5,20 +5,9 @@
 #pragma once
 #endif
 
-#if !defined(NO_STEAM)
 #include <steam/steamtypes.h>
 #include <steam/steam_api.h>
 #include <steam/steamclientpublic.h>
-#else
-#include <steam/steamtypes.h>
-#include <steam/steamuniverse.h>
-#include <steam/steamclientpublic.h>
-
-class CSteamAPIContext
-{
-};
-#endif
-
 #include <utldelegate.h>
 #include <utlvector.h>
 
@@ -42,11 +31,6 @@ public:
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnSteamServerConnectFailure, SteamServerConnectFailure_t, m_CallbackSteamServerConnectFailure);
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnSteamServersConnected, SteamServersConnected_t, m_CallbackSteamServersConnected);
 	STEAM_CALLBACK_MANUAL(CClientSteamContext, OnGameOverlayActivated, GameOverlayActivated_t, m_CallbackGameOverlayActivated);
-#else
-	void *SteamFriends() const { return nullptr; }
-	void *SteamUtils() const { return nullptr; }
-	void *SteamUser() const { return nullptr; }
-	void *SteamMatchmaking() const { return nullptr; }
 #endif
 
 	bool BLoggedOn()
@@ -69,7 +53,7 @@ private:
 	bool m_bLoggedOn;
 	bool m_bCallbacksRegistered = false;
 	CSteamID m_SteamIDLocalPlayer;
-	EUniverse m_nUniverse = k_EUniverseInvalid;
+	EUniverse m_nUniverse;
 	uint32 m_nAppID;
 
 	CUtlVector<CUtlDelegate<void(const SteamLoggedOnChange_t &)>> m_LoggedOnCallbacks;
