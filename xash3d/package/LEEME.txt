@@ -21,6 +21,15 @@ OPCIONES
 - Si hay una version nueva publicada, el menu principal te avisa.
 - xash3d.exe -game valve abre el Half-Life normal; -novgui2 desactiva VGUI2.
 
+SERVIDORES
+Multijugador -> Internet, pestana "Favorites": vienen 89 servidores de la
+comunidad (TeTeOS, Latinoamerica, crossfire y mas), sacados de listas publicas
+el 13/12/2026. Algunos pueden estar apagados o exigir Steam. Para agregar uno,
+abre la consola y escribe:  connect IP:PUERTO gs
+y luego marcalo como favorito desde la pestana "History".
+Al descomprimir una version nueva encima, se reemplaza tu lista de favoritos
+(bugfixedhl\favorite_servers.lst): guarda una copia si le agregaste alguno.
+
 SI ALGO FALLA
 Abre con "xash3d.exe -log" y busca las lineas que empiezan por VGUI2 en
 engine.log.
