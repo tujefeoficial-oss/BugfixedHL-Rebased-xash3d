@@ -107,4 +107,13 @@ patch(launcher, "static int Sys_Start( int argc, char **argv )\n{\n\tengine_t en
 #endif
 ''')
 
+# keep the cursor while a VGUI2 window is open during the game
+patch("engine/platform/sdl2/in_sdl2.c", "\tif( !visible && Touch_WantVisibleCursor( ))\n\t\treturn;\n",
+      '''
+\tqboolean VGui2_OwnsCursor( void ); // client/vgui/cl_vgui2.c
+
+\tif( !visible && VGui2_OwnsCursor( ))
+\t\treturn;
+''')
+
 print("VGUI2 support applied")

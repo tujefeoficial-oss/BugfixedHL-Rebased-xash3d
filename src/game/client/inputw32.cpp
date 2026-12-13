@@ -489,7 +489,8 @@ void CL_DLLEXPORT IN_ActivateMouse(void)
 	}
 #endif
 
-	if (m_mode == MouseMode::RawInput)
+	// the mouse stays free while a VGUI2 window is open
+	if (m_mode == MouseMode::RawInput && !(g_pVGuiSurface && g_pVGuiSurface->IsCursorVisible()))
 	{
 		IN_SetRelativeMouseMode(true);
 	}

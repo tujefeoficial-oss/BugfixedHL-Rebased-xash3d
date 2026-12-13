@@ -264,12 +264,15 @@ static void VGui2_UpdateInputState( qboolean menu_dialog )
 
 	if( cls.key_dest == key_game )
 	{
-		if( need_mouse && !host.mouse_visible )
+		if( need_mouse )
 		{
-			Platform_SetCursorType( (VGUI_DefaultCursor)vgui2.module->CursorType( ));
+			if( !host.mouse_visible )
+				Platform_SetCursorType( (VGUI_DefaultCursor)vgui2.module->CursorType( ));
+
+			// also when it was visible already, to hide it after the window closes
 			vgui2.cursor_shown = true;
 		}
-		else if( !need_mouse && vgui2.cursor_shown )
+		else if( vgui2.cursor_shown )
 		{
 			Platform_SetCursorType( dc_none );
 			vgui2.cursor_shown = false;
@@ -281,6 +284,12 @@ static void VGui2_UpdateInputState( qboolean menu_dialog )
 		Key_EnableTextInput( need_keyboard, false );
 		vgui2.text_input = need_keyboard;
 	}
+}
+
+// nothing else may hide the cursor while a window is open during the game
+qboolean VGui2_OwnsCursor( void )
+{
+	return vgui2.active && cls.key_dest == key_game && vgui2.module->NeedMouse();
 }
 
 void VGui2_Paint( void )

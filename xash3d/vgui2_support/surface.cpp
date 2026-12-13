@@ -2,6 +2,8 @@
 // Based on kungfulon's BaseUISurface (GPLv3).
 #include <algorithm>
 #include <map>
+#include <set>
+#include <string>
 #include <string.h>
 #include <math.h>
 #include <vector>
@@ -22,6 +24,7 @@ struct Texture
 	int texnum = 0;
 	int wide = 0;
 	int tall = 0;
+	std::string file; // last file requested, so a missing one isn't searched every frame
 	std::vector<unsigned char> pixels; // RGBA, only for textures uploaded from memory
 };
 
@@ -36,6 +39,7 @@ struct Page
 {
 	int texnum = 0;
 	int x = 1, y = 1, row = 0;
+	bool dirty = false; // has glyphs that aren't uploaded yet
 	std::vector<unsigned char> pixels = std::vector<unsigned char>(ATLAS_SIZE * ATLAS_SIZE * 4, 0);
 };
 
@@ -48,6 +52,7 @@ struct PaintState
 std::vector<Texture> g_Textures(1); // id 0 is invalid
 std::map<unsigned long long, Glyph> g_Glyphs;
 std::vector<Page> g_Pages;
+std::set<int> g_PreparedFonts;
 std::vector<PaintState> g_PaintStack;
 PaintState g_Paint = { 0, 0, { 0, 0, 100000, 100000 } };
 int g_Screen[2] = { 640, 480 };
@@ -82,7 +87,8 @@ void Quad(int texnum, float x0, float y0, float x1, float y1, float s0, float t0
 	    color, additive);
 }
 
-const Glyph *GetGlyph(int font, int ch)
+// Adds a glyph to the atlas, FlushPages uploads it
+const Glyph *AddGlyph(int font, int ch)
 {
 	unsigned long long key = ((unsigned long long)(unsigned int)font << 32) | (unsigned int)ch;
 	auto it = g_Glyphs.find(key);
@@ -128,12 +134,39 @@ const Glyph *GetGlyph(int font, int ch)
 
 		page->x += bitmap.wide + 1;
 		page->row = std::max(page->row, bitmap.tall);
-
-		page->texnum = g_Engine->UploadTexture(ATLAS_SLOT_BASE + glyph.page, page->texnum,
-		    page->pixels.data(), ATLAS_SIZE, ATLAS_SIZE);
+		page->dirty = true;
 	}
 
 	return &(g_Glyphs[key] = glyph);
+}
+
+void FlushPages()
+{
+	for (size_t i = 0; i < g_Pages.size(); i++)
+	{
+		Page &page = g_Pages[i];
+		if (!page.dirty)
+			continue;
+
+		page.texnum = g_Engine->UploadTexture(ATLAS_SLOT_BASE + (int)i, page.texnum,
+		    page.pixels.data(), ATLAS_SIZE, ATLAS_SIZE);
+		page.dirty = false;
+	}
+}
+
+const Glyph *GetGlyph(int font, int ch)
+{
+	// An upload replaces the whole page, so do the common characters of a font
+	// at once instead of one upload for every new letter on screen
+	if (g_PreparedFonts.insert(font).second)
+	{
+		for (int i = ' '; i < 127; i++)
+			AddGlyph(font, i);
+	}
+
+	const Glyph *glyph = AddGlyph(font, ch);
+	FlushPages();
+	return glyph;
 }
 
 class CSurface : public vgui2::ISurface
@@ -255,8 +288,9 @@ public:
 		if (!tex || !filename)
 			return;
 
-		if (!tex->texnum || forceReload)
+		if (forceReload || tex->file != filename)
 		{
+			tex->file = filename;
 			tex->texnum = g_Engine->LoadTextureFile(filename);
 			if (tex->texnum)
 				g_Engine->GetTextureSize(tex->texnum, &tex->wide, &tex->tall);

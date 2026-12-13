@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <string.h>
+#include <unordered_map>
 #include "fonts.h"
 
 namespace
@@ -13,6 +14,9 @@ struct Range
 
 std::vector<std::vector<Range>> g_Fonts(1); // font 0 is invalid
 HDC g_DC;
+
+// layout asks for the width of every character on every frame
+std::unordered_map<unsigned long long, ABC> g_Widths;
 
 HDC GetDC_()
 {
@@ -75,6 +79,7 @@ bool Font_AddGlyphSet(int font, const char *name, int tall, int weight,
 	if (lowRange == 0 && highRange == 0)
 		highRange = 0xFFFF;
 
+	g_Widths.clear();
 	g_Fonts[font].push_back({ handle, lowRange, highRange, (int)tm.tmHeight, (int)tm.tmAscent });
 	return true;
 }
@@ -105,22 +110,29 @@ void Font_CharABC(int font, int ch, int &a, int &b, int &c)
 	if (!r)
 		return;
 
-	SelectObject(GetDC_(), r->handle);
+	unsigned long long key = ((unsigned long long)(unsigned int)font << 32) | (unsigned int)ch;
+	auto it = g_Widths.find(key);
 
-	ABC abc;
-	if (GetCharABCWidthsW(GetDC_(), ch, ch, &abc))
+	if (it == g_Widths.end())
 	{
-		a = abc.abcA;
-		b = abc.abcB;
-		c = abc.abcC;
-		return;
+		SelectObject(GetDC_(), r->handle);
+
+		ABC abc {};
+		if (!GetCharABCWidthsW(GetDC_(), ch, ch, &abc))
+		{
+			// Not a TrueType font
+			wchar_t wch = (wchar_t)ch;
+			SIZE size {};
+			GetTextExtentPoint32W(GetDC_(), &wch, 1, &size);
+			abc = { 0, (UINT)size.cx, 0 };
+		}
+
+		it = g_Widths.emplace(key, abc).first;
 	}
 
-	// Not a TrueType font
-	wchar_t wch = (wchar_t)ch;
-	SIZE size {};
-	GetTextExtentPoint32W(GetDC_(), &wch, 1, &size);
-	b = size.cx;
+	a = it->second.abcA;
+	b = it->second.abcB;
+	c = it->second.abcC;
 }
 
 bool Font_Rasterize(int font, int ch, GlyphBitmap &out)
