@@ -1,5 +1,5 @@
-# Builds the official Xash3D FWGS engine for Windows x86.
-# The source is downloaded from FWGS/xash3d-fwgs, so no fork is needed.
+# Builds Xash3D FWGS for Windows x86 with VGUI2 support (xash3d/ folder).
+# The engine source is downloaded from FWGS/xash3d-fwgs, so no fork is needed.
 name: Xash3D engine
 
 on:
@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - .github/workflows/xash3d.yml
+      - xash3d/**
 
 permissions:
   contents: read
@@ -32,6 +33,22 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Checkout VGUI2 support
+        uses: actions/checkout@v4
+        with:
+          path: _bhl
+          sparse-checkout: xash3d
+
+      - name: Checkout VGUI2 interfaces
+        uses: actions/checkout@v4
+        with:
+          repository: kungfulon/vgui2-dev
+          ref: bb7fdba43994bf27934d75d5031d917a448e1010
+          path: _vgui2dev
+
+      - name: Add VGUI2 support to the engine
+        run: python _bhl/xash3d/apply.py .
+
       - name: Adapt official scripts
         shell: bash
         run: |
@@ -50,6 +67,14 @@ jobs:
 
       - name: Build engine
         run: bash scripts/gha/build_win32.sh
+
+      - name: Build vgui2_support.dll
+        shell: bash
+        run: |
+          cmake -S _bhl/xash3d/vgui2_support -B _vgui2build -A Win32 \
+            -DVGUI2DEV_DIR="$GITHUB_WORKSPACE/_vgui2dev" -DXASH_DIR="$GITHUB_WORKSPACE"
+          cmake --build _vgui2build --config Release
+          cp _vgui2build/Release/vgui2_support.dll artifacts/
 
       - name: Upload engine
         uses: actions/upload-artifact@v4

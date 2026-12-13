@@ -44,6 +44,12 @@ CEnginePatches::~CEnginePatches()
 
 void CEnginePatches::Init()
 {
+#ifdef NO_STEAM
+	// The patches are for Valve's engine only, this build runs on Xash3D
+	ConPrintf("Engine patching is not available in this build.\n");
+	return;
+#endif
+
 	if (gEngfuncs.CheckParm("-nopatch", nullptr))
 	{
 		ConPrintf("Engine patching disabled with -nopatch.\n");

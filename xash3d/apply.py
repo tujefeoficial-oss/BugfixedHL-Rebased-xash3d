@@ -1,0 +1,54 @@
+"""Adds VGUI2 support to a xash3d-fwgs checkout: python apply.py <engine dir>"""
+import pathlib
+import shutil
+import sys
+
+here = pathlib.Path(__file__).resolve().parent
+root = pathlib.Path(sys.argv[1]).resolve()
+
+
+def patch(path, anchor, text, where="after"):
+    file = root / path
+    source = file.read_bytes().decode("utf-8")
+    newline = "\r\n" if "\r\n" in source else "\n"
+    source = source.replace("\r\n", "\n")
+
+    if source.count(anchor) != 1:
+        sys.exit(f"{path}: expected exactly one match for {anchor!r}, got {source.count(anchor)}")
+
+    new = {"after": anchor + text, "before": text + anchor, "replace": text}[where]
+    file.write_bytes(source.replace(anchor, new).replace("\n", newline).encode("utf-8"))
+
+
+vgui_dir = root / "engine" / "client" / "vgui"
+shutil.copy(here / "engine" / "cl_vgui2.c", vgui_dir)
+shutil.copy(here / "engine" / "cl_vgui2.h", vgui_dir)
+shutil.copy(here / "vgui2_support" / "vgui2_engine_api.h", vgui_dir)
+
+draw = "engine/client/vgui/vgui_draw.c"
+patch(draw, '#include "platform/platform.h"\n', '#include "cl_vgui2.h"\n')
+patch(draw, "void VGui_MouseEvent( int key, int clicks )\n{\n", "\tVGui2_MouseEvent( key, clicks );\n\n")
+patch(draw, "void VGui_MWheelEvent( int y )\n{\n", "\tVGui2_MWheelEvent( y );\n\n")
+patch(draw, "void VGui_KeyEvent( int key, int down )\n{\n", "\tVGui2_KeyEvent( key, down );\n\n")
+patch(draw, "void VGui_MouseMove( int x, int y )\n{\n", "\tVGui2_MouseMove( x, y );\n\n")
+patch(draw, "void VGui_Paint( void )\n{\n", "\tVGui2_Paint();\n\n")
+patch(draw, "void VGui_ReportTextInput( const char *text )\n{\n", "\tVGui2_TextInput( text );\n\n")
+
+keys = "engine/client/input/in_keys.c"
+patch(keys, '#include "input.h"\n', '#include "cl_vgui2.h"\n')
+patch(keys, "\t// distribute the key down event to the apropriate handler\n\tif( cls.key_dest == key_game && ( down || keys[key].gamedown ))\n",
+      "\tif( VGui2_KeyCapture( key, down ))\n\t\treturn;\n\n", "before")
+
+game = "engine/client/dll_int/cl_game.c"
+patch(game, '#include "vgui_draw.h"\n', '#include "cl_vgui2.h"\n')
+patch(game, "\t// let the support library know about the client library\n\tVGui_Startup( clgame.hInstance, refState.width, refState.height );\n",
+      "\tVGui2_Load( clgame.hInstance );\n")
+patch(game, "\t\tclgame.dllFuncs.pfnShutdown();\n", "\n\tVGui2_Unload();\n")
+patch(game, "\treturn pfnDrawCharacter( x, y, number, 255, 255, 255 );\n",
+      "\tint width;\n\n\tif( VGui2_DrawCharacter( x, y, number, 255, 255, 255, font, false, &width ))\n\t\treturn width;\n\n"
+      "\treturn pfnDrawCharacter( x, y, number, 255, 255, 255 );\n", "replace")
+patch(game, "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n",
+      "\tint width;\n\n\tif( VGui2_DrawCharacter( x, y, ch, r, g, b, font, true, &width ))\n\t\treturn width;\n\n"
+      "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n", "replace")
+
+print("VGUI2 support applied")

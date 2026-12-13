@@ -209,6 +209,11 @@ void console::ResetColor()
 //-----------------------------------------------------
 void console::LoadGameUI()
 {
+#ifdef NO_STEAM
+	// Xash3D has its own menu and console, Valve's GameUI is not used
+	return;
+#endif
+
 #ifdef PLATFORM_WINDOWS
 	// Windows loads GameUI from cl_dlls/GameUI.dll using IFileSystem
 	char path[MAX_PATH];

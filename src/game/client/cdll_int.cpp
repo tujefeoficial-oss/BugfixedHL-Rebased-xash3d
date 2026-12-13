@@ -57,7 +57,8 @@ void IN_Commands(void);
  */
 void CheckWorkingDirectory()
 {
-#if HAS_STD_FILESYSTEM
+	// Xash3D (NO_STEAM build) returns relative paths from COM_ExpandFilename
+#if HAS_STD_FILESYSTEM && !defined(NO_STEAM)
 	namespace fs = std::filesystem;
 
 	try
@@ -301,6 +302,16 @@ the hud variables.
 void CL_DLLEXPORT HUD_Init(void)
 {
 	//	RecClHudInit();
+#ifdef NO_STEAM
+	if (!g_pViewport)
+	{
+		// The engine didn't call IClientVGUI::Initialize, nothing would work without it
+		GetSDL()->ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "BugfixedHL",
+		    "VGUI2 was not started.\n\n"
+		    "Run the game with the -vgui2 argument and check engine.log for lines starting with VGUI2.");
+		exit(-1);
+	}
+#endif
 	console::HudInit();
 	CEnginePatches::Get().Init();
 	InitInput();
