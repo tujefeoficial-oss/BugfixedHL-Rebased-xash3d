@@ -210,12 +210,19 @@ void VGui2_Load( void *clientInstance )
 	}
 
 	vgui2.active = vgui2.module->Startup( clientFactory, refState.width, refState.height ) != 0;
+
+	// lets the main menu know that VGUI2 dialogs can be opened
+	if( vgui2.active )
+		Cvar_FullSet( "vgui2_active", "1", FCVAR_READ_ONLY );
 }
 
 void VGui2_Unload( void )
 {
 	if( vgui2.active )
+	{
 		vgui2.module->Shutdown();
+		Cvar_FullSet( "vgui2_active", "0", FCVAR_READ_ONLY );
+	}
 
 	if( vgui2.library )
 		COM_FreeLibrary( vgui2.library );

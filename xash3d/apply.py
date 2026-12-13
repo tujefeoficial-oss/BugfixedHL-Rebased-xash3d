@@ -51,4 +51,30 @@ patch(game, "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n",
       "\tint width;\n\n\tif( VGui2_DrawCharacter( x, y, ch, r, g, b, font, true, &width ))\n\t\treturn width;\n\n"
       "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n", "replace")
 
+# "Advanced options" button in the in-game main menu
+menu = "3rdparty/mainui/menus/Main.cpp"
+patch(menu, "\tCMenuPicButton\tquit;\n", "\tCMenuPicButton\tadvancedOptions; // client's VGUI2 dialog\n")
+patch(menu, "\tif( UI_IsCZDS( ))\n\t{\n\t\tworldMap.SetNameAndStatus",
+      '''\tadvancedOptions.SetNameAndStatus( "Advanced options", "BugfixedHL settings" );
+\tadvancedOptions.iFlags |= QMF_NOTIFY;
+\tSET_EVENT_MULTI( advancedOptions.onReleased,
+\t{
+\t\tUI_CloseMenu();
+\t\tEngFuncs::ClientCmd( false, "gameui_cl_open_adv_options\\n" );
+\t});
+
+''', "before")
+patch(menu, "\tAddItem( configuration );\n", "\tAddItem( advancedOptions );\n")
+patch(menu, "\tconfiguration.SetCoord( hoffset, yoffset );\n",
+      '''\tconst bool showAdvanced = connected && EngFuncs::GetCvarFloat( "vgui2_active" ) != 0.0f;
+
+\tadvancedOptions.SetVisibility( showAdvanced );
+\tif( showAdvanced )
+\t{
+\t\tadvancedOptions.SetCoord( hoffset, yoffset );
+\t\tyoffset -= ygap;
+\t}
+
+''', "before")
+
 print("VGUI2 support applied")
