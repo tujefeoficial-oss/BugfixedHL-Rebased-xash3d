@@ -324,6 +324,10 @@ int Startup(void *clientFactoryPtr, int wide, int tall)
 	Print("VGUI2: loading schemes\n");
 	vgui2::scheme()->LoadSchemeFromFile("resource/trackerscheme.res", "BaseUI");
 
+	// comes with the client, strings from Half-Life's own files replace these
+	AddLocalization("ui/resource/language/vgui_fallback_english.txt");
+
+	AddLocalization("platform/resource/vgui_%language%.txt");
 	AddLocalization("resource/valve_%language%.txt");
 	AddLocalization("resource/gameui_%language%.txt");
 	AddLocalization("resource/vgui_%language%.txt");

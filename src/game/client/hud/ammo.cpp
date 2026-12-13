@@ -606,6 +606,15 @@ void CHudAmmo::UpdateCrosshair()
 		SetCrosshair(0, nullrc, 0, 0, 0);
 		return;
 	}
+#ifdef NO_STEAM
+	// The custom crosshair stays while aiming at someone and while zoomed,
+	// the game's sprites only show when the player asks for them
+	if (CHudCrosshair::Get()->IsEnabled() && (gHUD.m_iFOV >= 90 || cl_cross_zoom.GetInt() == 1))
+	{
+		SetCrosshair(0, nullrc, 0, 0, 0);
+		return;
+	}
+#endif
 	if (gHUD.m_iFOV >= 90)
 	{ // normal crosshairs
 		if (m_fOnTarget && m_pWeapon->hAutoaim)

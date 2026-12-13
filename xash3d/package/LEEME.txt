@@ -1,0 +1,32 @@
+BugfixedHL Xash3D 1.13.1  (basado en BugfixedHL-Rebased 1.13.2)
+
+INSTALACION
+1. Descomprime esta carpeta donde quieras.
+2. Desde TU Half-Life de Steam (rama "steam_legacy") copia dentro de esta
+   carpeta, junto a xash3d.exe:
+     - la carpeta valve      (si pregunta, elige combinar/reemplazar)
+     - la carpeta platform
+     - vgui2.dll, tier0.dll, vstdlib.dll, steam_api.dll
+   La carpeta de Steam suele ser:
+   C:\Program Files (x86)\Steam\steamapps\common\Half-Life
+3. Abre xash3d.exe. Arranca BugfixedHL con VGUI2 sin escribir nada.
+
+No incluimos archivos de Valve: necesitas tu propia copia del juego.
+
+OPCIONES
+- Menu principal o de pausa -> "Advanced options".
+- Con la mira personalizada activada, se mantiene al apuntar a alguien.
+  Al hacer zoom: pestana Crosshair, modo de zoom. Si vienes de una version
+  anterior y ves a la vez la mira pequena del juego, elige "custom".
+- Si hay una version nueva publicada, el menu principal te avisa.
+- xash3d.exe -game valve abre el Half-Life normal; -novgui2 desactiva VGUI2.
+
+SI ALGO FALLA
+Abre con "xash3d.exe -log" y busca las lineas que empiezan por VGUI2 en
+engine.log.
+
+LICENCIAS Y CODIGO FUENTE
+Motor: Xash3D FWGS (GPLv3), https://github.com/FWGS/xash3d-fwgs
+Cambios y cliente: https://github.com/tujefeoficial-oss/BugfixedHL-Rebased-xash3d
+BugfixedHL-Rebased: https://github.com/tmp64/BugfixedHL-Rebased
+VGUI2 basado en el trabajo de kungfulon.

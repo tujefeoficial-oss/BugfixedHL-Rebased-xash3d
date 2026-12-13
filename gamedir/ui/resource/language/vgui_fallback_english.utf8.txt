@@ -1,0 +1,12 @@
+"lang"
+{
+"Language" "English"
+"Tokens"
+{
+"PropertyDialog_OK"				"OK"
+"PropertyDialog_Cancel"			"Cancel"
+"PropertyDialog_Apply"			"Apply"
+"PropertyDialog_Title"			"Properties"
+"PropertyDialog_ResetDefaults"	"Defaults"
+}
+}

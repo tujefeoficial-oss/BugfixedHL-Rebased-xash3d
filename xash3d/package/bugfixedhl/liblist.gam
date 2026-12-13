@@ -1,0 +1,8 @@
+// BugfixedHL for Xash3D FWGS. Game files come from your own "valve" folder.
+game "BugfixedHL"
+gamedir "bugfixedhl"
+fallback_dir "valve"
+gamedll "dlls\hl.dll"
+startmap "c0a0"
+trainmap "t0a0"
+mpentity "info_player_deathmatch"

@@ -180,8 +180,12 @@ void VGui2_Load( void *clientInstance )
 	VGui2_GetModuleFn getModule;
 	void *clientFactory;
 
-	// opt-in, so existing games keep working as before
-	if( !Sys_CheckParm( "-vgui2" ))
+	// client libraries made for this export BHL_Xash3D_VGUI2, for any other one
+	// it stays opt-in so existing games keep working as before
+	if( Sys_CheckParm( "-novgui2" ))
+		return;
+
+	if( !Sys_CheckParm( "-vgui2" ) && !COM_GetProcAddress( clientInstance, "BHL_Xash3D_VGUI2" ))
 		return;
 
 	clientFactory = COM_GetProcAddress( clientInstance, "CreateInterface" );

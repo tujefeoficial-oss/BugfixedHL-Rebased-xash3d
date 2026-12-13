@@ -49,6 +49,7 @@ set( CLIENT_FILES
 	ui/resource/language/chat_schinese.utf8.txt
 	ui/resource/language/chat_spanish.utf8.txt
 	ui/resource/language/chat_tchinese.utf8.txt
+	ui/resource/language/vgui_fallback_english.utf8.txt
 
 	ui/resource/options/AboutSubOptions.res
 	ui/resource/options/ChatSubOptions.res

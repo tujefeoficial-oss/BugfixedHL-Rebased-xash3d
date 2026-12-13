@@ -14,6 +14,7 @@
 #include "client_vgui.h"
 #include "options_about.h"
 #include "cvar_check_button.h"
+#include "xash_version.h"
 
 #if USE_UPDATER
 #include "updater/update_checker.h"
@@ -132,7 +133,11 @@ void CAboutSubOptions::PerformLayout()
 {
 	BaseClass::PerformLayout();
 
+#ifdef NO_STEAM
+	m_pGitHubLink->SetURL(XASH_BHL_URL);
+#else
 	m_pGitHubLink->SetURL(BHL_GITHUB_URL);
+#endif
 	m_pAghlLink->SetURL(BHL_FORUM_URL);
 
 	auto fnPositionAfter = [](vgui2::Label *left, vgui2::Label *right) {
@@ -179,6 +184,16 @@ void CAboutSubOptions::UpdateControls()
 {
 	char buf[128];
 	wchar_t wbuf[128];
+
+#ifdef NO_STEAM
+	// Version of the Xash3D release, and the upstream release it's compared with
+	m_pBHLLabel->SetText("Bugfixed and Improved Xash3D Release");
+	m_pVerLabel->SetText(XASH_BHL_VERSION " (v Xash3D)");
+	m_pLatestVerLabel->SetText(XASH_BHL_UPSTREAM_VERSION);
+	m_pUpdateLabel->SetVisible(false);
+	m_pCheckUpdatesButton->SetEnabled(false);
+	return;
+#endif
 
 	// Update client's version
 	{

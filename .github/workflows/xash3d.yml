@@ -4,10 +4,17 @@ name: Xash3D engine
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a GitHub release with the package (players get the update notice)
+        type: boolean
+        default: false
   push:
     paths:
       - .github/workflows/xash3d.yml
       - xash3d/**
+      - src/**
+      - gamedir/**
 
 permissions:
   contents: read
@@ -84,3 +91,117 @@ jobs:
           name: xash3d-fwgs-win32-i386
           path: artifacts/*
           if-no-files-found: error
+
+  client:
+    name: client.dll
+    runs-on: windows-2022
+
+    env:
+      VCPKG_ROOT: '${{github.workspace}}/vcpkg'
+      VCPKG_DEFAULT_TRIPLET: x86-windows-static
+      VCPKG_DEFAULT_HOST_TRIPLET: x86-windows-static
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0 # Required for automatic versioning
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgJsonGlob: 'vcpkg.json'
+          vcpkgDirectory: '${{env.VCPKG_ROOT}}'
+          vcpkgGitCommitId: 'ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0'
+          runVcpkgInstall: false
+
+      - name: Build client
+        uses: lukka/run-cmake@v10
+        with:
+          configurePreset: github-actions
+          buildPreset: github-actions
+          buildPresetAdditionalArgs: "['--target', 'ci-client']"
+        env:
+          VCPKG_FORCE_SYSTEM_BINARIES: 1
+
+      - name: Install client
+        run: cmake --install ${{github.workspace}}/_build/github-actions --config RelWithDebInfo --prefix ${{github.workspace}}/_build/ci-install --component client
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bhl-client
+          path: ${{github.workspace}}/_build/ci-install
+          if-no-files-found: error
+
+  package:
+    name: Game package
+    runs-on: ubuntu-24.04
+    needs: [build, client]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            xash3d
+            src/game/client
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: xash3d-fwgs-win32-i386
+          path: _engine
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bhl-client
+          path: _client
+
+      - name: Put the package together
+        id: assemble
+        run: |
+          version=$(sed -n 's/^#define XASH_BHL_VERSION "\(.*\)"/\1/p' src/game/client/xash_version.h)
+          tag=$(sed -n 's/^#define XASH_BHL_RELEASE_TAG "\(.*\)"/\1/p' src/game/client/xash_version.h)
+          name="BugfixedHL-Xash3D-$version"
+          7z x -y -o"_package/$name" _engine/*.7z
+          rm -f "_package/$name"/*.pdb
+          cp _engine/vgui2_support.dll "_package/$name/"
+          cp -r _client "_package/$name/bugfixedhl"
+          rm -f "_package/$name"/bugfixedhl/cl_dlls/*.pdb
+          cp -r xash3d/package/. "_package/$name/"
+          test -f "_package/$name/xash3d.exe"
+          test -f "_package/$name/bugfixedhl/cl_dlls/client.dll"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.assemble.outputs.name }}
+          path: _package
+          if-no-files-found: error
+
+    outputs:
+      name: ${{ steps.assemble.outputs.name }}
+      tag: ${{ steps.assemble.outputs.tag }}
+
+  release:
+    name: Publish release
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-24.04
+    needs: package
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.name }}
+          path: _package
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.package.outputs.name }}
+          TAG: ${{ needs.package.outputs.tag }}
+        run: |
+          (cd _package && zip -qr "../$NAME.zip" "$NAME")
+          gh release create "$TAG" "$NAME.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$NAME" --notes "Instrucciones en LEEME.txt, dentro del zip."

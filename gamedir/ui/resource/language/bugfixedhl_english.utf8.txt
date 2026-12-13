@@ -24,6 +24,11 @@
 "BHL_Scores_MenuCopySteamID"		"Copy SteamID"
 "BHL_Scores_MenuCopySteamID64"		"Copy SteamID64"
 
+"BHL_XashUpdate_Title"				"Update available / Actualizacion disponible"
+"BHL_XashUpdate_Text"				"There is a new BugfixedHL Xash3D release.\nHay una version nueva de BugfixedHL Xash3D."
+"BHL_XashUpdate_Open"				"Download"
+"BHL_XashUpdate_Later"				"Later"
+
 "BHL_Update_Notif_Title"			"Update notification"
 "BHL_Update_Notif_Text"				"A new update has been released."
 "BHL_Update_Notif_OldVer"			"Your version: "

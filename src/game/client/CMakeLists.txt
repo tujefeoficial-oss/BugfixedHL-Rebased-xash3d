@@ -308,8 +308,12 @@ if( NO_STEAM_API AND WIN32 )
 	set( SOURCE_FILES
 		${SOURCE_FILES}
 		tier0_static.cpp
+		xash_update.cpp
+		xash_update.h
+		xash_update_http.cpp
+		xash_version.h
 	)
-	set_source_files_properties( tier0_static.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON )
+	set_source_files_properties( tier0_static.cpp xash_update_http.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON )
 endif()
 
 source_group( TREE ${PROJECT_SOURCE_DIR} FILES ${SOURCE_FILES} )

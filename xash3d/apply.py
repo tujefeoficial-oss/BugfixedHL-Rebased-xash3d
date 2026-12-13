@@ -89,4 +89,22 @@ patch(menu, "\tconfiguration.SetCoord( hoffset, yoffset );\n",
 
 ''', "before")
 
+# start BugfixedHL when xash3d.exe is opened without -game
+launcher = "game_launch/game.cpp"
+patch(launcher, "static int Sys_Start( int argc, char **argv )\n{\n\tengine_t engine = { 0 };\n\tint ret;\n",
+      '''
+#if XASH_WIN32
+\tif( !Sys_CheckParm( argc, argv, "-game" ) && GetFileAttributesA( "bugfixedhl\\\\liblist.gam" ) != INVALID_FILE_ATTRIBUTES )
+\t{
+\t\tstatic char game_arg[] = "-game", game_dir[] = "bugfixedhl";
+\t\tchar **args = (char **)calloc( argc + 3, sizeof( char * ));
+
+\t\tmemcpy( args, argv, argc * sizeof( char * ));
+\t\targs[argc++] = game_arg;
+\t\targs[argc++] = game_dir;
+\t\targv = args;
+\t}
+#endif
+''')
+
 print("VGUI2 support applied")

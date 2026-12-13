@@ -44,6 +44,9 @@
 #include "opengl.h"
 #include "engfuncs.h"
 #include "engine_builds.h"
+#ifdef NO_STEAM
+#include "xash_update.h"
+#endif
 
 CHud gHUD;
 
@@ -299,6 +302,13 @@ the hud variables.
 ==========================
 */
 
+#ifdef NO_STEAM
+// Tells the Xash3D engine to start VGUI2 for this client without -vgui2
+extern "C" void CL_DLLEXPORT BHL_Xash3D_VGUI2(void)
+{
+}
+#endif
+
 void CL_DLLEXPORT HUD_Init(void)
 {
 	//	RecClHudInit();
@@ -308,7 +318,8 @@ void CL_DLLEXPORT HUD_Init(void)
 		// The engine didn't call IClientVGUI::Initialize, nothing would work without it
 		GetSDL()->ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "BugfixedHL",
 		    "VGUI2 was not started.\n\n"
-		    "Run the game with the -vgui2 argument and check engine.log for lines starting with VGUI2.");
+		    "Check that vgui2.dll, tier0.dll, vstdlib.dll, steam_api.dll and the platform folder from your\n"
+		    "Half-Life are next to xash3d.exe. Run with -log and look for VGUI2 in engine.log.");
 		exit(-1);
 	}
 #endif
@@ -394,6 +405,9 @@ void CL_DLLEXPORT HUD_Frame(double time)
 	EngFuncs_UpdateHooks();
 	gHUD.Frame(time);
 	GetClientVoiceMgr()->Frame(time);
+#ifdef NO_STEAM
+	XashUpdate_RunFrame();
+#endif
 }
 
 /*
@@ -446,6 +460,9 @@ void CL_DLLEXPORT HUD_Shutdown(void)
 {
 	//	RecClShutdown();
 
+#ifdef NO_STEAM
+	XashUpdate_Shutdown();
+#endif
 	console::HudShutdown();
 	gHUD.Shutdown();
 	ShutdownInput();

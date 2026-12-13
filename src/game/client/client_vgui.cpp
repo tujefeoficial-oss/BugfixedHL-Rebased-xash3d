@@ -42,7 +42,9 @@ void CClientVGUI::Initialize(CreateInterfaceFn *pFactories, int iNumFactories)
 	// This causes all old UI to be down-scaled.
 	vgui2::VGui_SetProportionalBaseCallback(&GetProportionalBase);
 
-	// Add language files
+	// Add language files. English goes first: there is no translation for most
+	// languages and missing strings would show as "#BHL_..." tokens.
+	g_pVGuiLocalize->AddFile(g_pFullFileSystem, VGUI2_ROOT_DIR "resource/language/bugfixedhl_english.txt");
 	g_pVGuiLocalize->AddFile(g_pFullFileSystem, VGUI2_ROOT_DIR "resource/language/bugfixedhl_%language%.txt");
 
 	new CClientViewport();

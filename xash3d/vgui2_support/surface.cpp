@@ -348,7 +348,9 @@ public:
 	void SwapBuffers(vgui2::VPANEL) override {}
 	void Invalidate(vgui2::VPANEL) override {}
 	void SetCursor(vgui2::HCursor cursor) override { m_Cursor = cursor; }
-	bool IsCursorVisible() override { return m_Cursor != vgui2::dc_none; }
+	// client.dll captures the mouse whenever this is false. The cursor is dc_none
+	// while it hovers no panel, so an open dialog has to count as well.
+	bool IsCursorVisible() override { return m_NeedMouse || m_Cursor != vgui2::dc_none; }
 	void ApplyChanges() override {}
 	bool IsWithin(int, int) override { return true; }
 	bool HasFocus() override { return true; }
@@ -786,6 +788,9 @@ void Surface_SetScreenSize(int wide, int tall)
 
 int Surface_CursorType()
 {
+	if (g_Surface->m_NeedMouse && g_Surface->m_Cursor == vgui2::dc_none)
+		return (int)vgui2::dc_arrow;
+
 	return (int)g_Surface->m_Cursor;
 }
 

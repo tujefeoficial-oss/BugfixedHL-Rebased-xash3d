@@ -1,4 +1,4 @@
-// VGUI2 host for client libraries that need it (-vgui2)
+// VGUI2 host for client libraries that need it (BugfixedHL or -vgui2)
 #ifndef CL_VGUI2_H
 #define CL_VGUI2_H
 

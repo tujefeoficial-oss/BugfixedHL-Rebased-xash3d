@@ -201,6 +201,14 @@ void IN_UpdateMouseMode()
 	{
 		if (newMode == MouseMode::Auto)
 		{
+#ifdef NO_STEAM
+			// Xash3D is built on SDL2, where raw input is the reliable mode
+			if (GetSDL()->IsGood())
+			{
+				newMode = MouseMode::RawInput;
+			}
+			else
+#endif
 			if (IsWindows())
 			{
 				// Prefer DirectInput on Windows
@@ -310,6 +318,11 @@ void IN_RunFrame()
 	}
 
 	IN_UpdateMouseMode();
+
+	// Release the mouse while a VGUI2 cursor is shown. IN_MouseMove does it too,
+	// but it isn't called while the game is paused or not connected.
+	if (m_mode == MouseMode::RawInput && g_pVGuiSurface && g_pVGuiSurface->IsCursorVisible())
+		IN_SetRelativeMouseMode(false);
 
 	// Check m_rawinput
 	ConVarRef rawinput(m_rawinput);
