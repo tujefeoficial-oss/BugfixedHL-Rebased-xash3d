@@ -71,8 +71,10 @@ jobs:
       - name: Build vgui2_support.dll
         shell: bash
         run: |
+          # CMake needs forward slashes
+          root=$(cygpath -m "$GITHUB_WORKSPACE")
           cmake -S _bhl/xash3d/vgui2_support -B _vgui2build -A Win32 \
-            -DVGUI2DEV_DIR="$GITHUB_WORKSPACE/_vgui2dev" -DXASH_DIR="$GITHUB_WORKSPACE"
+            -DVGUI2DEV_DIR="$root/_vgui2dev" -DXASH_DIR="$root"
           cmake --build _vgui2build --config Release
           cp _vgui2build/Release/vgui2_support.dll artifacts/
 
