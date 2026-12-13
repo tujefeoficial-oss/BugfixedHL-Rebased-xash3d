@@ -789,6 +789,35 @@ int Surface_CursorType()
 	return (int)g_Surface->m_Cursor;
 }
 
+bool Surface_IsVisibleChild(vgui2::VPANEL panel, vgui2::VPANEL parent)
+{
+	bool child = false;
+
+	while (panel)
+	{
+		if (!vgui2::ipanel()->IsVisible(panel))
+			return false;
+		panel = vgui2::ipanel()->GetParent(panel);
+		child = child || panel == parent;
+	}
+
+	return child;
+}
+
+bool Surface_HasPopup(vgui2::VPANEL parent)
+{
+	if (!g_Surface)
+		return false;
+
+	for (int i = 0; i < g_Surface->GetPopupCount(); i++)
+	{
+		if (Surface_IsVisibleChild(g_Surface->GetPopup(i), parent))
+			return true;
+	}
+
+	return false;
+}
+
 bool Surface_NeedMouse()
 {
 	return g_Surface->m_NeedMouse;

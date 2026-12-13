@@ -367,7 +367,7 @@ void Shutdown()
 	g_Client = nullptr;
 }
 
-void Paint(int wide, int tall)
+void Paint(int wide, int tall, int gameUIOnly)
 {
 	if (!g_Started)
 		return;
@@ -382,10 +382,36 @@ void Paint(int wide, int tall)
 		g_GameUIRoot->SetBounds(0, 0, wide, tall);
 	}
 
+	// hidden panels are neither painted nor able to take input
+	g_ClientRoot->SetVisible(!gameUIOnly);
+
 	vgui2::ivgui()->RunFrame();
 	g_Surface->CalculateMouseVisible();
+
+	if (gameUIOnly && !Surface_HasPopup(g_GameUIRoot->GetVPanel()))
+		return;
+
 	g_Root->Repaint();
 	g_Surface->PaintTraverse(g_Root->GetVPanel());
+}
+
+int HasDialog()
+{
+	return g_Started && Surface_HasPopup(g_GameUIRoot->GetVPanel());
+}
+
+void CloseDialogs()
+{
+	if (!g_Started)
+		return;
+
+	// frames close on this command, other popups ignore it and go away with their frame
+	for (int i = g_Surface->GetPopupCount() - 1; i >= 0; i--)
+	{
+		vgui2::VPANEL popup = g_Surface->GetPopup(i);
+		if (Surface_IsVisibleChild(popup, g_GameUIRoot->GetVPanel()))
+			vgui2::ivgui()->PostMessage(popup, new KeyValues("Command", "command", "Close"), 0, 0.0f);
+	}
 }
 
 void KeyEvent(int keynum, int down)
@@ -485,6 +511,8 @@ const vgui2_module_t g_Module = {
 	NeedKeyboard,
 	CursorType,
 	DrawCharacter,
+	HasDialog,
+	CloseDialogs,
 };
 } // namespace
 

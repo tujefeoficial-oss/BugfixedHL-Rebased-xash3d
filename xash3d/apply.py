@@ -39,6 +39,21 @@ patch(keys, '#include "input.h"\n', '#include "cl_vgui2.h"\n')
 patch(keys, "\t// distribute the key down event to the apropriate handler\n\tif( cls.key_dest == key_game && ( down || keys[key].gamedown ))\n",
       "\tif( VGui2_KeyCapture( key, down ))\n\t\treturn;\n\n", "before")
 
+# dialogs over the engine menu: they take keys, mouse buttons and text instead of it
+patch(keys, "\tkeys[key].down = down ? true : false;\n",
+      "\n\tif( VGui2_MenuKey( key, down ))\n\t\treturn;\n")
+patch(keys, "\telse if( cls.key_dest == key_menu )\n\t{\n\t\tUI_CharEvent( key );\n",
+      "\telse if( cls.key_dest == key_menu && !VGui2_MenuHasDialog( ))\n\t{\n\t\tUI_CharEvent( key );\n", "replace")
+
+mouse = "engine/client/input/input.c"
+patch(mouse, '#include "input.h"\n', '#include "cl_vgui2.h"\n')
+patch(mouse, "\tUI_MouseMove( x, y );\n}",
+      "\tif( !VGui2_MenuHasDialog( ))\n\t\tUI_MouseMove( x, y );\n}", "replace")
+
+view = "engine/client/cl_view.c"
+patch(view, '#include "vgui_draw.h"\n', '#include "cl_vgui2.h"\n')
+patch(view, "\t\tUI_UpdateMenu( host.realtime );\n", "\t\tVGui2_PaintMenu();\n")
+
 game = "engine/client/dll_int/cl_game.c"
 patch(game, '#include "vgui_draw.h"\n', '#include "cl_vgui2.h"\n')
 patch(game, "\t// let the support library know about the client library\n\tVGui_Startup( clgame.hInstance, refState.width, refState.height );\n",
@@ -51,22 +66,19 @@ patch(game, "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n",
       "\tint width;\n\n\tif( VGui2_DrawCharacter( x, y, ch, r, g, b, font, true, &width ))\n\t\treturn width;\n\n"
       "\treturn pfnDrawCharacter( x, y, ch, r, g, b );\n", "replace")
 
-# "Advanced options" button in the in-game main menu
+# "Advanced options" button, in the main and pause menus
 menu = "3rdparty/mainui/menus/Main.cpp"
 patch(menu, "\tCMenuPicButton\tquit;\n", "\tCMenuPicButton\tadvancedOptions; // client's VGUI2 dialog\n")
 patch(menu, "\tif( UI_IsCZDS( ))\n\t{\n\t\tworldMap.SetNameAndStatus",
       '''\tadvancedOptions.SetNameAndStatus( "Advanced options", "BugfixedHL settings" );
 \tadvancedOptions.iFlags |= QMF_NOTIFY;
-\tSET_EVENT_MULTI( advancedOptions.onReleased,
-\t{
-\t\tUI_CloseMenu();
-\t\tEngFuncs::ClientCmd( false, "gameui_cl_open_adv_options\\n" );
-\t});
+\t// the menu stays open, the engine draws the dialog over it
+\tSET_EVENT( advancedOptions.onReleased, EngFuncs::ClientCmd( false, "gameui_cl_open_adv_options\\n" ));
 
 ''', "before")
 patch(menu, "\tAddItem( configuration );\n", "\tAddItem( advancedOptions );\n")
 patch(menu, "\tconfiguration.SetCoord( hoffset, yoffset );\n",
-      '''\tconst bool showAdvanced = connected && EngFuncs::GetCvarFloat( "vgui2_active" ) != 0.0f;
+      '''\tconst bool showAdvanced = EngFuncs::GetCvarFloat( "vgui2_active" ) != 0.0f;
 
 \tadvancedOptions.SetVisibility( showAdvanced );
 \tif( showAdvanced )

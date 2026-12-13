@@ -25,6 +25,7 @@ static struct
 	qboolean active;
 	qboolean cursor_shown;
 	qboolean text_input;
+	byte swallowed[256]; // keys pressed while a dialog was over the menu
 } vgui2;
 
 static void E_Print( const char *msg )
@@ -230,13 +231,26 @@ void VGui2_Unload( void )
 	memset( &vgui2, 0, sizeof( vgui2 ));
 }
 
-static void VGui2_UpdateInputState( void )
+// a GameUI dialog is shown over the engine menu
+static qboolean VGui2_MenuDialog( void )
+{
+	return vgui2.active && cls.key_dest == key_menu && vgui2.module->HasDialog();
+}
+
+static void VGui2_UpdateInputState( qboolean menu_dialog )
 {
 	qboolean need_mouse, need_keyboard;
 
-	// the menu and the console manage the cursor themselves
-	if( cls.key_dest != key_game )
+	// otherwise the menu and the console manage the cursor themselves
+	if( cls.key_dest != key_game && !menu_dialog )
 	{
+		// don't leave text input on after a dialog was closed over the menu
+		if( cls.key_dest == key_menu && vgui2.text_input )
+		{
+			Key_EnableTextInput( false, false );
+			vgui2.text_input = false;
+		}
+
 		vgui2.cursor_shown = false;
 		return;
 	}
@@ -244,15 +258,18 @@ static void VGui2_UpdateInputState( void )
 	need_mouse = vgui2.module->NeedMouse();
 	need_keyboard = vgui2.module->NeedKeyboard();
 
-	if( need_mouse && !host.mouse_visible )
+	if( cls.key_dest == key_game )
 	{
-		Platform_SetCursorType( (VGUI_DefaultCursor)vgui2.module->CursorType( ));
-		vgui2.cursor_shown = true;
-	}
-	else if( !need_mouse && vgui2.cursor_shown )
-	{
-		Platform_SetCursorType( dc_none );
-		vgui2.cursor_shown = false;
+		if( need_mouse && !host.mouse_visible )
+		{
+			Platform_SetCursorType( (VGUI_DefaultCursor)vgui2.module->CursorType( ));
+			vgui2.cursor_shown = true;
+		}
+		else if( !need_mouse && vgui2.cursor_shown )
+		{
+			Platform_SetCursorType( dc_none );
+			vgui2.cursor_shown = false;
+		}
 	}
 
 	if( need_keyboard != vgui2.text_input )
@@ -264,11 +281,63 @@ static void VGui2_UpdateInputState( void )
 
 void VGui2_Paint( void )
 {
+	// the menu is drawn later, see VGui2_PaintMenu
 	if( !vgui2.active || cls.key_dest == key_menu )
 		return;
 
-	vgui2.module->Paint( refState.width, refState.height );
-	VGui2_UpdateInputState();
+	vgui2.module->Paint( refState.width, refState.height, false );
+	VGui2_UpdateInputState( false );
+}
+
+void VGui2_PaintMenu( void )
+{
+	if( !vgui2.active || cls.key_dest != key_menu )
+		return;
+
+	// also runs VGUI2 frames while no dialog is open, so closed ones get deleted
+	vgui2.module->Paint( refState.width, refState.height, true );
+	VGui2_UpdateInputState( VGui2_MenuDialog( ));
+}
+
+qboolean VGui2_MenuKey( int key, int down )
+{
+	if( key < 0 || key >= (int)sizeof( vgui2.swallowed ))
+		return false;
+
+	if( !down )
+	{
+		// the menu must not see the release of a key it never saw pressed
+		if( !vgui2.swallowed[key] )
+			return false;
+
+		vgui2.swallowed[key] = false;
+
+		if( key >= K_MOUSE1 && key <= K_MOUSE5 )
+			VGui2_MouseEvent( key, 0 );
+		else VGui2_KeyEvent( key, 0 );
+
+		return true;
+	}
+
+	// console key keeps working
+	if( key == '`' || key == '~' || !VGui2_MenuDialog( ))
+		return false;
+
+	vgui2.swallowed[key] = true;
+
+	if( key == K_ESCAPE )
+		vgui2.module->CloseDialogs();
+	else if( key >= K_MOUSE1 && key <= K_MOUSE5 )
+		VGui2_MouseEvent( key, 1 );
+	else if( key != K_MWHEELUP && key != K_MWHEELDOWN ) // wheel arrives through VGui_MWheelEvent
+		VGui2_KeyEvent( key, 1 );
+
+	return true;
+}
+
+qboolean VGui2_MenuHasDialog( void )
+{
+	return VGui2_MenuDialog();
 }
 
 qboolean VGui2_KeyCapture( int key, int down )

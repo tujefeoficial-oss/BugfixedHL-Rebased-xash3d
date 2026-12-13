@@ -5,6 +5,9 @@
 void VGui2_Load( void *clientInstance );
 void VGui2_Unload( void );
 void VGui2_Paint( void );
+void VGui2_PaintMenu( void );
+qboolean VGui2_MenuKey( int key, int down );
+qboolean VGui2_MenuHasDialog( void );
 qboolean VGui2_KeyCapture( int key, int down );
 void VGui2_KeyEvent( int key, int down );
 void VGui2_MouseEvent( int key, int down );

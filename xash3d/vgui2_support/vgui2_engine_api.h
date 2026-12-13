@@ -3,7 +3,7 @@
 #ifndef VGUI2_ENGINE_API_H
 #define VGUI2_ENGINE_API_H
 
-#define VGUI2_API_VERSION 1
+#define VGUI2_API_VERSION 2
 #define VGUI2_GET_MODULE_NAME "VGui2_GetModule"
 
 // Services provided by the engine. All coordinates are screen pixels.
@@ -41,7 +41,8 @@ typedef struct vgui2_module_s
 	// clientFactory is the CreateInterface export of client.dll
 	int (*Startup)(void *clientFactory, int wide, int tall);
 	void (*Shutdown)(void);
-	void (*Paint)(int wide, int tall);
+	// gameUIOnly: draw over the engine menu, without the client's HUD panels
+	void (*Paint)(int wide, int tall, int gameUIOnly);
 	void (*KeyEvent)(int keynum, int down);
 	void (*TextChar)(int unichar);
 	void (*MouseButton)(int button, int down);
@@ -51,6 +52,8 @@ typedef struct vgui2_module_s
 	int (*NeedKeyboard)(void);
 	int (*CursorType)(void); // same values as VGUI_DefaultCursor
 	int (*DrawCharacter)(int x, int y, int ch, int r, int g, int b, unsigned int font, int additive);
+	int (*HasDialog)(void); // a GameUI dialog, such as Advanced options, is open
+	void (*CloseDialogs)(void);
 } vgui2_module_t;
 
 typedef const vgui2_module_t *(*VGui2_GetModuleFn)(const vgui2_engine_t *engine);
