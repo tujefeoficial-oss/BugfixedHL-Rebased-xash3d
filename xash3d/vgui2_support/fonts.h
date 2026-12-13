@@ -11,7 +11,9 @@ struct GlyphBitmap
 
 int Font_Create();
 bool Font_AddGlyphSet(int font, const char *name, int tall, int weight,
-    bool italic, bool underline, bool strikeout, bool symbol, bool antialias, int lowRange, int highRange);
+    bool italic, bool underline, bool strikeout, bool symbol, bool antialias, int lowRange, int highRange,
+    int blur, int scanlines, bool additive);
+bool Font_IsAdditive(int font);
 bool Font_AddCustomFile(const char *path);
 int Font_Tall(int font);
 int Font_Ascent(int font);

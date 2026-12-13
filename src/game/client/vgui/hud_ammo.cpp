@@ -198,6 +198,15 @@ void CHudAmmoPanel::Reset()
 {
 }
 
+// Label::SetText lays the label out again even if the text is the same, and OnThink runs every frame
+static void SetTextIfChanged(vgui2::Label *label, const char *text)
+{
+	char current[32];
+	label->GetText(current, sizeof(current));
+	if (strcmp(current, text))
+		label->SetText(text);
+}
+
 void CHudAmmoPanel::OnThink()
 {
 	if (hud_draw.GetFloat() <= 0)
@@ -226,13 +235,13 @@ void CHudAmmoPanel::OnThink()
 
 			// Set clip text
 			snprintf(buf, sizeof(buf), "%d", m_iClip);
-			m_pDigitLeftLabel->SetText(buf);
-			m_pDigitLeftLabelGlow->SetText(buf);
+			SetTextIfChanged(m_pDigitLeftLabel, buf);
+			SetTextIfChanged(m_pDigitLeftLabelGlow, buf);
 
 			// Set ammo text
 			snprintf(buf, sizeof(buf), "%d", m_iAmmoCount);
-			m_pDigitRightLabel->SetText(buf);
-			m_pDigitRightLabelGlow->SetText(buf);
+			SetTextIfChanged(m_pDigitRightLabel, buf);
+			SetTextIfChanged(m_pDigitRightLabelGlow, buf);
 
 			// Position and size
 			SetPos(m_iBarFullX, GetYPos());
@@ -252,8 +261,8 @@ void CHudAmmoPanel::OnThink()
 				m_pDigitRightBgLabel->SetVisible(false);
 
 				snprintf(buf, sizeof(buf), "%d", m_iAmmoCount);
-				m_pDigitLeftLabel->SetText(buf);
-				m_pDigitLeftLabelGlow->SetText(buf);
+				SetTextIfChanged(m_pDigitLeftLabel, buf);
+				SetTextIfChanged(m_pDigitLeftLabelGlow, buf);
 
 				SetPos(m_iBarX, GetYPos());
 				SetSize(m_iBarWide, GetTall());
@@ -268,8 +277,8 @@ void CHudAmmoPanel::OnThink()
 				m_pDigitRightBgLabel->SetVisible(true);
 
 				snprintf(buf, sizeof(buf), "%d", m_iAmmoCount);
-				m_pDigitRightLabel->SetText(buf);
-				m_pDigitRightLabelGlow->SetText(buf);
+				SetTextIfChanged(m_pDigitRightLabel, buf);
+				SetTextIfChanged(m_pDigitRightLabelGlow, buf);
 
 				SetPos(m_iBarFullX, GetYPos());
 				SetSize(m_iBarFullWide, GetTall());

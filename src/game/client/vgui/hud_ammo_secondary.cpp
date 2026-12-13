@@ -124,6 +124,15 @@ void CHudAmmoSecondaryPanel::Reset()
 {
 }
 
+// Label::SetText lays the label out again even if the text is the same, and OnThink runs every frame
+static void SetTextIfChanged(vgui2::Label *label, const char *text)
+{
+	char current[32];
+	label->GetText(current, sizeof(current));
+	if (strcmp(current, text))
+		label->SetText(text);
+}
+
 void CHudAmmoSecondaryPanel::OnThink()
 {
 	if (hud_draw.GetFloat() <= 0)
@@ -165,8 +174,8 @@ void CHudAmmoSecondaryPanel::OnThink()
 	char buf[32];
 
 	snprintf(buf, sizeof(buf), "%d", m_iAmmoCount2);
-	m_pAmmoLabel->SetText(buf);
-	m_pAmmoLabelGlow->SetText(buf);
+	SetTextIfChanged(m_pAmmoLabel, buf);
+	SetTextIfChanged(m_pAmmoLabelGlow, buf);
 
 	// Glow effect will be visible only when dimmed
 	auto [a1, a2] = gHUD.GetHudDimAlphas(m_fFade);

@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <math.h>
 #include <string.h>
 #include <unordered_map>
 #include "fonts.h"
@@ -10,6 +11,8 @@ struct Range
 	HFONT handle;
 	int low, high;
 	int tall, ascent;
+	int blur, scanlines;
+	bool additive;
 };
 
 std::vector<std::vector<Range>> g_Fonts(1); // font 0 is invalid
@@ -45,6 +48,52 @@ void Widen(const char *in, wchar_t *out, int size)
 		out[0] = 0;
 	out[size - 1] = 0;
 }
+// The "blur" and "scanlines" scheme keys, used for the glow of the custom HUD digits
+void ApplyEffects(std::vector<unsigned char> &alpha, int wide, int tall, int blur, int scanlines)
+{
+	if (blur > 0)
+	{
+		float sigma = 0.683f * blur;
+		std::vector<float> weight(blur * 2 + 1);
+		float sum = 0;
+		for (int i = 0; i <= blur * 2; i++)
+			sum += weight[i] = expf(-(float)((i - blur) * (i - blur)) / (2 * sigma * sigma));
+		for (float &w : weight)
+			w /= sum;
+
+		std::vector<unsigned char> temp(alpha.size());
+		for (int pass = 0; pass < 2; pass++)
+		{
+			for (int y = 0; y < tall; y++)
+			{
+				for (int x = 0; x < wide; x++)
+				{
+					float value = 0;
+					for (int i = -blur; i <= blur; i++)
+					{
+						int sx = pass == 0 ? x + i : x;
+						int sy = pass == 0 ? y : y + i;
+						if (sx >= 0 && sx < wide && sy >= 0 && sy < tall)
+							value += weight[i + blur] * alpha[sy * wide + sx];
+					}
+					temp[y * wide + x] = (unsigned char)(value + 0.5f);
+				}
+			}
+			alpha.swap(temp);
+		}
+	}
+
+	if (scanlines >= 2)
+	{
+		for (int y = 0; y < tall; y++)
+		{
+			if (y % scanlines == 0)
+				continue;
+			for (int x = 0; x < wide; x++)
+				alpha[y * wide + x] = (unsigned char)(alpha[y * wide + x] * 0.7f);
+		}
+	}
+}
 } // namespace
 
 int Font_Create()
@@ -54,7 +103,8 @@ int Font_Create()
 }
 
 bool Font_AddGlyphSet(int font, const char *name, int tall, int weight,
-    bool italic, bool underline, bool strikeout, bool symbol, bool antialias, int lowRange, int highRange)
+    bool italic, bool underline, bool strikeout, bool symbol, bool antialias, int lowRange, int highRange,
+    int blur, int scanlines, bool additive)
 {
 	if (font <= 0 || font >= (int)g_Fonts.size() || !name)
 		return false;
@@ -80,7 +130,8 @@ bool Font_AddGlyphSet(int font, const char *name, int tall, int weight,
 		highRange = 0xFFFF;
 
 	g_Widths.clear();
-	g_Fonts[font].push_back({ handle, lowRange, highRange, (int)tm.tmHeight, (int)tm.tmAscent });
+	blur = blur < 0 ? 0 : blur > 16 ? 16 : blur;
+	g_Fonts[font].push_back({ handle, lowRange, highRange, (int)tm.tmHeight, (int)tm.tmAscent, blur, scanlines, additive });
 	return true;
 }
 
@@ -101,6 +152,12 @@ int Font_Ascent(int font)
 {
 	const Range *r = FindRange(font, 'A');
 	return r ? r->ascent : 0;
+}
+
+bool Font_IsAdditive(int font)
+{
+	const Range *r = FindRange(font, 'A');
+	return r && r->additive;
 }
 
 void Font_CharABC(int font, int ch, int &a, int &b, int &c)
@@ -126,6 +183,11 @@ void Font_CharABC(int font, int ch, int &a, int &b, int &c)
 			GetTextExtentPoint32W(GetDC_(), &wch, 1, &size);
 			abc = { 0, (UINT)size.cx, 0 };
 		}
+
+		// room for the blur around the letter, the advance stays the same
+		abc.abcA -= r->blur;
+		abc.abcB += r->blur * 2;
+		abc.abcC -= r->blur;
 
 		it = g_Widths.emplace(key, abc).first;
 	}
@@ -174,12 +236,17 @@ bool Font_Rasterize(int font, int ch, GlyphBitmap &out)
 	out.tall = r->tall;
 	out.rgba.resize(b * r->tall * 4);
 
+	std::vector<unsigned char> alpha(b * r->tall);
+	for (int i = 0; i < b * r->tall; i++)
+		alpha[i] = bits[i * 4 + 1]; // green channel = coverage
+	ApplyEffects(alpha, b, r->tall, r->blur, r->scanlines);
+
 	for (int i = 0; i < b * r->tall; i++)
 	{
 		out.rgba[i * 4 + 0] = 255;
 		out.rgba[i * 4 + 1] = 255;
 		out.rgba[i * 4 + 2] = 255;
-		out.rgba[i * 4 + 3] = bits[i * 4 + 1]; // green channel = coverage
+		out.rgba[i * 4 + 3] = alpha[i];
 	}
 
 	SelectObject(dc, oldBitmap);

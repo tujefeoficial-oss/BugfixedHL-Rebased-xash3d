@@ -419,12 +419,14 @@ public:
 
 	vgui2::HFont CreateFont() override { return Font_Create(); }
 
-	bool AddGlyphSetToFont(vgui2::HFont font, const char *fontName, int tall, int weight, int, int, int flags, int lowRange, int highRange) override
+	bool AddGlyphSetToFont(vgui2::HFont font, const char *fontName, int tall, int weight, int blur, int scanlines, int flags, int lowRange, int highRange) override
 	{
 		constexpr int FLAG_ANTIALIAS = 0x010; // not in vgui2-dev's enum
+		constexpr int FLAG_ADDITIVE = 0x100;
 		return Font_AddGlyphSet((int)font, fontName, tall, weight,
 		    flags & FONTFLAG_ITALIC, flags & FONTFLAG_UNDERLINE, flags & FONTFLAG_STRIKEOUT, flags & FONTFLAG_SYMBOL,
-		    flags & FLAG_ANTIALIAS, lowRange, highRange);
+		    flags & FLAG_ANTIALIAS, lowRange, highRange,
+		    blur, scanlines, (flags & FLAG_ADDITIVE) != 0);
 	}
 
 	bool AddCustomFontFile(const char *fontFileName) override
@@ -693,7 +695,7 @@ public:
 	virtual void DrawTexturedRectAdd(int x0, int y0, int x1, int y1) { TexturedRect(x0, y0, x1, y1, true); }
 	virtual void SetSupportsEsc(bool) {}
 	virtual int GetFontBlur(vgui2::HFont) { return 0; }
-	virtual bool IsAdditive(vgui2::HFont) { return false; }
+	virtual bool IsAdditive(vgui2::HFont font) { return Font_IsAdditive((int)font); }
 	virtual void SetProportionalBase(int, int) {}
 	virtual void GetHDProportionalBase(int &width, int &height)
 	{
@@ -714,7 +716,7 @@ public:
 			float x = (float)(m_TextX + g_Paint.tx + glyph->a);
 			float y = (float)(m_TextY + g_Paint.ty);
 			Quad(g_Pages[glyph->page].texnum, x, y, x + glyph->b, y + glyph->tall,
-			    glyph->s0, glyph->t0, glyph->s1, glyph->t1, m_TextColor, additive);
+			    glyph->s0, glyph->t0, glyph->s1, glyph->t1, m_TextColor, additive || Font_IsAdditive(m_Font));
 		}
 
 		m_TextX += glyph->a + glyph->b + glyph->c;
