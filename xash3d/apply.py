@@ -116,4 +116,60 @@ patch("engine/platform/sdl2/in_sdl2.c", "\tif( !visible && Touch_WantVisibleCurs
 \t\treturn;
 ''')
 
+# Server browser. Half-Life servers report the "valve" game dir: the menu would drop
+# their answers and the master servers wouldn't list them for "bugfixedhl"
+browser = "3rdparty/mainui/menus/ServerBrowser.cpp"
+patch(browser, '\tif( stricmp( gMenu.m_gameinfo.gamefolder, Info_ValueForKey( info, "gamedir" )) != 0 )\n\t\treturn;\n',
+      '''\tconst char *serverGame = Info_ValueForKey( info, "gamedir" );
+\tconst bool halfLife = !stricmp( gMenu.m_gameinfo.gamefolder, "bugfixedhl" ) && !stricmp( serverGame, "valve" );
+
+\tif( stricmp( gMenu.m_gameinfo.gamefolder, serverGame ) != 0 && !halfLife )
+\t\treturn;
+''', "replace")
+
+masters = "engine/common/masterlist.c"
+patch(masters, '\tInfo_SetValueForKey( info, "gamedir", GI->gamefolder, remaining );\n',
+      '\tInfo_SetValueForKey( info, "gamedir", NET_MasterGameDir(), remaining );\n', "replace")
+patch(masters, '\tconst char *gamedir = GI ? GI->gamefolder : "valve";\n',
+      '\tconst char *gamedir = NET_MasterGameDir();\n', "replace")
+patch(masters, "} ml;\n", '''
+static const char *NET_MasterGameDir( void )
+{
+\tif( !GI || !Q_stricmp( GI->gamefolder, "bugfixedhl" ))
+\t\treturn "valve";
+\treturn GI->gamefolder;
+}
+''')
+
+# our own master list: "gs ip:port" lines in <game dir>/masterlist.lst
+patch(masters, "static void NET_MasterStaticQuery( void )\n{\n", '''void NET_QueryLocalMasterList( void )
+{
+\tfs_offset_t size = 0;
+\tbyte *file = FS_LoadFile( "masterlist.lst", &size, true );
+
+\tif( !file )
+\t\treturn;
+
+\tint count = NET_ParseMasterStaticBody( file, size );
+\tMem_Free( file );
+\tCon_Reportf( "masterlist.lst: %d server(s)\\n", count );
+
+#if !XASH_DEDICATED
+\tif( count )
+\t\tCL_NotifyServerListResponse();
+#endif
+}
+
+''', "before")
+
+client = "engine/client/cl_main.c"
+patch(client, "\tcls.internetservers_wait = NET_MasterQuery( 1, cls.internetservers_nat, cls.internetservers_customfilter );\n}\n\nstatic void CL_QueryServer_f",
+      '''\tcls.internetservers_wait = NET_MasterQuery( 1, cls.internetservers_nat, cls.internetservers_customfilter );
+
+\tvoid NET_QueryLocalMasterList( void ); // common/masterlist.c
+\tNET_QueryLocalMasterList();
+}
+
+static void CL_QueryServer_f''', "replace")
+
 print("VGUI2 support applied")

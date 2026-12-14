@@ -41,7 +41,7 @@ void XashUpdate_RunFrame()
 	if (!s_bStarted)
 	{
 		s_bStarted = true;
-		XashUpdate_StartCheck();
+		XashUpdate_StartCheck(gEngfuncs.pfnGetGameDirectory());
 	}
 
 	// only in the main menu, never in the middle of a game
