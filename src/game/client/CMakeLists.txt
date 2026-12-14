@@ -340,6 +340,15 @@ target_compile_definitions( client PRIVATE
 
 target_precompile_headers( client PRIVATE pch.h )
 
+# Players get this build: inline everything and optimize across source files
+if( MSVC )
+	target_compile_options( client PRIVATE "$<$<CONFIG:RelWithDebInfo>:/Ob2>" )
+	set_target_properties( client PROPERTIES
+		INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+		INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
+	)
+endif()
+
 if( WIN32 )
 	set( CLIENT_PLAT_LIBS
 		wsock32

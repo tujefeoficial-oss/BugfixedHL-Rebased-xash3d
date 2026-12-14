@@ -29,3 +29,4 @@ target_compile_definitions(vgui2_support PRIVATE
 )
 
 target_link_libraries(vgui2_support PRIVATE gdi32 user32)
+set_target_properties(vgui2_support PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)

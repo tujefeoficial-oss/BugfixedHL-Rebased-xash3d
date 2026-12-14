@@ -163,6 +163,8 @@ jobs:
           name="BugfixedHL-Xash3D-$version"
           7z x -y -o"_package/$name" _engine/*.7z
           rm -f "_package/$name"/*.pdb
+          # developer tools, the game never loads them
+          rm -f "_package/$name"/{mdldec.exe,xrcon-tui.exe,activities.txt}
           cp _engine/vgui2_support.dll "_package/$name/"
           cp -r _client "_package/$name/bugfixedhl"
           rm -f "_package/$name"/bugfixedhl/cl_dlls/*.pdb

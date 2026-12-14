@@ -2,6 +2,7 @@
 // Based on kungfulon's BaseUISurface (GPLv3).
 #include <algorithm>
 #include <map>
+#include <unordered_map>
 #include <set>
 #include <string>
 #include <string.h>
@@ -50,7 +51,8 @@ struct PaintState
 };
 
 std::vector<Texture> g_Textures(1); // id 0 is invalid
-std::map<unsigned long long, Glyph> g_Glyphs;
+// looked up for every character on every frame
+std::unordered_map<unsigned long long, Glyph> g_Glyphs;
 std::vector<Page> g_Pages;
 std::set<int> g_PreparedFonts;
 std::vector<PaintState> g_PaintStack;
