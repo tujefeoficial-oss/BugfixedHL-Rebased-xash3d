@@ -4,6 +4,11 @@
 #include "engine_patches.h"
 #include <com_model.h>
 #include <triangleapi.h>
+#ifdef PLATFORM_WINDOWS
+#include <winsani_in.h>
+#include <Windows.h>
+#include <winsani_out.h>
+#endif
 
 ConVar hud_client_renderer("hud_client_renderer", "1", FCVAR_BHL_ARCHIVE, "Enable client-side HUD rendering (instead of engine renderer)");
 
@@ -16,7 +21,15 @@ CHudRenderer &CHudRenderer::Get()
 
 bool CHudRenderer::IsAvailable()
 {
+#if defined(NO_STEAM) && defined(PLATFORM_WINDOWS)
+	// Xash3D: the engine patches that detect the renderer only know Valve's hw.dll.
+	// This renderer only uses the engine's TriAPI, so it works with any renderer
+	// except the software one (ref_soft.dll).
+	static const bool available = GetModuleHandleA("ref_soft.dll") == nullptr;
+	return available;
+#else
 	return CEnginePatches::Get().GetRenderer() == CEnginePatches::Renderer::OpenGL;
+#endif
 }
 
 void CHudRenderer::HookFuncs()
