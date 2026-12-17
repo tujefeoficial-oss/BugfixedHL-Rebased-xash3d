@@ -1,0 +1,30 @@
+name: Steam broker (Windows x86)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Fetch upstream source (not stored in this repo)
+        shell: bash
+        run: |
+          git clone https://github.com/wootguy/steam-broker.git broker
+          git -C broker rev-parse HEAD
+      - name: Install Rust x86 target
+        run: rustup target add i686-pc-windows-msvc
+      - name: Build
+        working-directory: broker
+        run: cargo build --release --target i686-pc-windows-msvc
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir out
+          cp broker/target/i686-pc-windows-msvc/release/steam-broker.exe out/
+          find broker/target/i686-pc-windows-msvc/release -maxdepth 1 -name "*.dll" -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-broker-win32
+          path: out
