@@ -37,3 +37,12 @@ Motor: Xash3D FWGS (GPLv3), https://github.com/FWGS/xash3d-fwgs
 Cambios y cliente: https://github.com/tujefeoficial-oss/BugfixedHL-Rebased-xash3d
 BugfixedHL-Rebased: https://github.com/tmp64/BugfixedHL-Rebased
 VGUI2 basado en el trabajo de kungfulon.
+
+Servidores que exigen Steam (opcional)
+--------------------------------------
+Usa "Iniciar con Steam.bat" en vez de xash3d.exe. Arranca el programa
+steam-broker (carpeta steam-broker, con su propio steam_api.dll) y luego el
+juego con cl_ticket_generator steam.
+Requisitos: Steam abierto, con la cuenta que tiene Half-Life comprado.
+No lo uses si no lo necesitas: los servidores normales no lo piden.
+No mezcles el steam_api.dll de steam-broker con el de la carpeta de Half-Life.

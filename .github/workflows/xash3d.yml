@@ -133,10 +133,36 @@ jobs:
           path: ${{github.workspace}}/_build/ci-install
           if-no-files-found: error
 
+  broker:
+    name: Steam broker (Windows x86)
+    runs-on: windows-latest
+    steps:
+      - name: Fetch upstream source
+        shell: bash
+        run: git clone https://github.com/wootguy/steam-broker.git broker
+      - name: Install Rust x86 target
+        run: rustup target add i686-pc-windows-msvc
+      - name: Build
+        working-directory: broker
+        run: cargo build --release --target i686-pc-windows-msvc
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir out
+          cp broker/target/i686-pc-windows-msvc/release/steam-broker.exe out/
+          dll=$(find ~/.cargo -ipath "*redistributable_bin*" -iname steam_api.dll ! -ipath "*win64*" ! -ipath "*linux*" ! -ipath "*osx*" | head -1)
+          test -n "$dll"
+          cp "$dll" out/steam_api.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-broker
+          path: out
+          if-no-files-found: error
+
   package:
     name: Game package
     runs-on: ubuntu-24.04
-    needs: [build, client]
+    needs: [build, client, broker]
 
     steps:
       - uses: actions/checkout@v4
@@ -155,6 +181,11 @@ jobs:
           name: bhl-client
           path: _client
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: steam-broker
+          path: _broker
+
       - name: Put the package together
         id: assemble
         run: |
@@ -169,6 +200,8 @@ jobs:
           cp -r _client "_package/$name/bugfixedhl"
           rm -f "_package/$name"/bugfixedhl/cl_dlls/*.pdb
           cp -r xash3d/package/. "_package/$name/"
+          mkdir -p "_package/$name/steam-broker"
+          cp _broker/* "_package/$name/steam-broker/"
           test -f "_package/$name/xash3d.exe"
           test -f "_package/$name/bugfixedhl/cl_dlls/client.dll"
           echo "name=$name" >> "$GITHUB_OUTPUT"
