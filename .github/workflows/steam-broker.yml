@@ -23,6 +23,10 @@ jobs:
           mkdir out
           cp broker/target/i686-pc-windows-msvc/release/steam-broker.exe out/
           find broker/target/i686-pc-windows-msvc/release -maxdepth 1 -name "*.dll" -exec cp {} out/ \;
+          # 32-bit steam_api.dll that matches the SDK this broker was built against
+          dll=$(find ~/.cargo -ipath "*redistributable_bin*" -iname steam_api.dll ! -ipath "*win64*" ! -ipath "*linux*" ! -ipath "*osx*" | head -1)
+          echo "dll: $dll"
+          [ -n "$dll" ] && cp "$dll" out/steam_api.dll
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
