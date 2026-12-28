@@ -1,0 +1,27 @@
+# Builds Instalar-BugfixedHL.exe (no Python needed on the player's PC).
+# Python 3.8 is the last version that runs on Windows 7.
+name: Installer exe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'xash3d/installer/**'
+      - '.github/workflows/installer.yml'
+jobs:
+  exe:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: xash3d/installer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+          architecture: x86
+      - run: pip install pyinstaller
+      - run: pyinstaller --onefile --name Instalar-BugfixedHL xash3d/installer/instalar_bugfixedhl.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Instalar-BugfixedHL
+          path: dist/Instalar-BugfixedHL.exe
+          if-no-files-found: error
