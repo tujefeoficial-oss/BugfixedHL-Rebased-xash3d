@@ -16,13 +16,26 @@ jobs:
   client:
     name: cs16-client (Windows x86)
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: _ours
+          sparse-checkout: xash3d/cs16
+      - id: tag
+        shell: bash
+        run: echo "tag=cs16-$(date -u +%Y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: FWGS/cs16-client
           ref: ${{ env.CS16_REF }}
+          clean: false
           submodules: recursive
           fetch-depth: 1
+      - name: Add the update notice
+        shell: bash
+        run: python3 _ours/xash3d/cs16/apply_cs16.py . "${{ steps.tag.outputs.tag }}"
       - run: git -C 3rdparty/yapb fetch --unshallow origin
       - uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -66,10 +79,12 @@ jobs:
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'BugfixedHL-Xash3D-*.zip' --dir _hl
       - name: Assemble
         id: asm
+        env:
+          TAG: ${{ needs.client.outputs.tag }}
         run: |
           mkdir -p _hlx && unzip -q _hl/*.zip -d _hlx
           eng=$(ls -d _hlx/*/ | head -1)
-          name="Xash3D-CS16-$(date +%Y.%m.%d)"
+          name="Xash3D-CS16-${TAG#cs16-}"
           mkdir -p "_out/$name"
           cp -r "$eng"/. "_out/$name/"
           # not needed for CS: the HL client and its launcher
@@ -92,5 +107,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.asm.outputs.name }}
         run: |
-          gh release create "cs16-$(date +%Y.%m.%d)" "$NAME.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "${{ needs.client.outputs.tag }}" "$NAME.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$NAME" --notes "Xash3D FWGS + CS16Client para Counter-Strike 1.6. Instrucciones en LEEME.txt, dentro del zip."
