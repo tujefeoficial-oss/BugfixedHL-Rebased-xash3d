@@ -1,0 +1,96 @@
+# Xash3D + CS16Client (FWGS/cs16-client) package for Counter-Strike 1.6.
+# The player adds his own valve and cstrike folders. No Valve files are included.
+name: CS16 package
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a GitHub release'
+        type: boolean
+        default: false
+
+env:
+  CS16_REF: 95d69f01dfb117605fe0d5e002f592247bf0875f
+
+jobs:
+  client:
+    name: cs16-client (Windows x86)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: FWGS/cs16-client
+          ref: ${{ env.CS16_REF }}
+          submodules: recursive
+          fetch-depth: 1
+      - run: git -C 3rdparty/yapb fetch --unshallow origin
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+      - name: Setup YY-Thunks (Windows 7 support)
+        run: bash scripts/setup_yy_thunks.sh
+      - name: Configure
+        run: cmake -DCMAKE_POLICY_DEFAULT_CMP0141=NEW --preset "win32-ci-x86"
+      - name: Build and pack
+        run: |
+          cmake --build .
+          cpack --config CPackConfig.cmake
+        working-directory: build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cs16-client
+          path: build/*.zip
+          if-no-files-found: error
+
+  package:
+    name: Package
+    runs-on: ubuntu-24.04
+    needs: client
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            xash3d/cs16
+      - uses: actions/download-artifact@v4
+        with:
+          name: cs16-client
+          path: _cs
+      - name: Get the Xash3D engine from our own latest HL release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[]|select(.tagName|startswith("xash-"))][0].tagName')
+          echo "engine release: $tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'BugfixedHL-Xash3D-*.zip' --dir _hl
+      - name: Assemble
+        id: asm
+        run: |
+          mkdir -p _hlx && unzip -q _hl/*.zip -d _hlx
+          eng=$(ls -d _hlx/*/ | head -1)
+          name="Xash3D-CS16-$(date +%Y.%m.%d)"
+          mkdir -p "_out/$name"
+          cp -r "$eng"/. "_out/$name/"
+          # not needed for CS: the HL client and its launcher
+          rm -rf "_out/$name/bugfixedhl" "_out/$name/steam-broker" "_out/$name/Iniciar con Steam.bat" "_out/$name/LEEME.txt"
+          unzip -q -o _cs/*.zip -d _csx
+          cp -r _csx/*/. "_out/$name/" 2>/dev/null || cp -r _csx/. "_out/$name/"
+          cp xash3d/cs16/LEEME.txt "_out/$name/LEEME.txt"
+          echo "== contents =="; (cd _out && find "$name" -maxdepth 3 | sort | head -80)
+          test -f "_out/$name/xash3d.exe"
+          test -f "_out/$name/cstrike/cl_dlls/client.dll"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          (cd _out && zip -qr "../$name.zip" "$name")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.asm.outputs.name }}
+          path: ${{ steps.asm.outputs.name }}.zip
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.asm.outputs.name }}
+        run: |
+          gh release create "cs16-$(date +%Y.%m.%d)" "$NAME.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$NAME" --notes "Xash3D FWGS + CS16Client para Counter-Strike 1.6. Instrucciones en LEEME.txt, dentro del zip."

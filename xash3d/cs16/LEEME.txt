@@ -1,0 +1,16 @@
+Xash3D + CS16Client para Counter-Strike 1.6
+============================================
+
+Este paquete NO incluye ningun archivo de Valve. Necesitas tu propio Counter-Strike 1.6.
+
+Instalacion:
+1. Copia tus carpetas "valve" y "cstrike" (de tu instalacion de Half-Life / Counter-Strike 1.6)
+   dentro de esta carpeta, junto a xash3d.exe. Si ya existen aqui, mezclalas: no borres lo que trae este paquete.
+2. Ejecuta xash3d.exe -game cstrike   (o crea un acceso directo con esa opcion).
+
+Contenido:
+- Motor Xash3D FWGS (el mismo del paquete de Half-Life).
+- CS16Client: cliente de codigo abierto de FWGS (https://github.com/FWGS/cs16-client), compilado con soporte para Windows 7.
+
+Aviso: este paquete no es BugfixedHL. BugfixedHL es un cliente de Half-Life y no sirve para Counter-Strike.
+No se ha probado en el juego.
